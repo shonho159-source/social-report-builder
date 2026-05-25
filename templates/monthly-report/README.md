@@ -43,6 +43,8 @@ python3 templates/monthly-report/build_report.py \
     "name": "שון חורובצקי",
     "platform": "אינסטגרם",
     "wordmark": "SHON · AI · CONTENT",
+    "logo": "../../03-brand/logo.png",   /* אופציונלי. relative path מתיקיית הדוח. אם קיים — ידחק את ה-wordmark */
+    "logo_invert": false,                /* אופציונלי. true אם הלוגו שחור על רקע שקוף ויש להפוך אותו ללבן בכריכה הכהה */
     "accent": "#4F46E5",
     "accent_deep": "#3730A3",
     "accent_mid": "#818CF8",

@@ -103,6 +103,14 @@
     font-size: 13px;
     color: rgba(255,255,255,0.7);
     text-align: center;
+    overflow: hidden;
+  }
+  .cover-mark:has(img){ padding: 36px; }
+  .cover-mark img{
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    {% if client.logo_invert %}filter: brightness(0) invert(1);{% endif %}
   }
   .cover-title{
     grid-row: 2;
@@ -374,7 +382,7 @@
     <div class="r">CREATIVE PEOPLE</div>
   </div>
   <div class="cover-body">
-    <div class="cover-mark">{{ client.wordmark }}</div>
+    <div class="cover-mark">{% if client.logo %}<img src="{{ client.logo }}" alt="{{ client.name }}">{% else %}{{ client.wordmark }}{% endif %}</div>
     <div class="cover-title">
       <div class="client">{{ client.name }} · {{ client.platform }}</div>
       <h1>דוח נתונים חודשי</h1>

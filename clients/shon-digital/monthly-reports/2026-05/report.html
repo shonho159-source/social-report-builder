@@ -103,6 +103,14 @@
     font-size: 13px;
     color: rgba(255,255,255,0.7);
     text-align: center;
+    overflow: hidden;
+  }
+  .cover-mark:has(img){ padding: 36px; }
+  .cover-mark img{
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    
   }
   .cover-title{
     grid-row: 2;

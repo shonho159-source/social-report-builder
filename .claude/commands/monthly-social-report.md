@@ -23,17 +23,62 @@ argument-hint: <client-slug> [report-month=YYYY-MM]
 1. ודא שיש תיקייה `clients/$1/monthly-reports/$2/screenshots/` עם לפחות צילום אחד.
 2. אם לא קיימת — צור אותה והודע לצוות לאיזה נתיב להעלות צילומים, ועצור.
 
-### שלב 2 — איתור פלטת מותג + שם לקוח
-1. אם קיים `clients/$1/CLIENT.md` — קרא שם לקוח, כתובת אינסטגרם.
-2. אם קיים `clients/$1/03-brand/visual.md` — קרא צבע מותג primary (hex).
-3. אם חסר אחד מהפרטים — שאל את המשתמש: שם לקוח לכריכה, צבע אקסנט hex.
+### שלב 2 — Intake חכם של brand identity
 
-מתוך צבע אקסנט יחיד, חשב את הפלטה:
+מטרה: לקבל **שם לקוח**, **צבע אקסנט** (hex), **לוגו** (אופציונלי). מנסה לאתר אוטומטית. כל פרט שחסר — שואל את המשתמש עם **AskUserQuestion**.
+
+#### 2a. שם לקוח + פלטפורמה
+- אם קיים `clients/$1/CLIENT.md` → קרא משם.
+- אחרת → שאל: "שם הלקוח שיופיע בכריכה?" + "פלטפורמה (אינסטגרם/טיקטוק/פייסבוק)?"
+
+#### 2b. צבע אקסנט
+**ראשית בדוק** אם קיים `clients/$1/03-brand/visual.md` — חלץ primary color hex.
+
+**אם חסר**, שאל את המשתמש עם AskUserQuestion:
+> "מאיפה לקחת את צבע המותג?"
+> 1. **אתר הלקוח** — אזין URL ואני אחלץ את הצבע הדומיננטי
+> 2. **דוח קודם** — תעלה PDF/PNG של דוח קיים ואני אחלץ את הצבע ב-Vision
+> 3. **קוד hex ידני** — אזין hex ספציפי
+> 4. **דיפולט** — אינדיגו (#4F46E5)
+
+לפי הבחירה:
+- **אתר**: השתמש ב-Playwright (`mcp__playwright__browser_navigate` + `browser_evaluate`) להפעלת JS שמחזיר את `getComputedStyle` של ה-CTA הראשי / לוגו / hero. או צלם screenshot והרץ `python3 -c "from PIL import Image; ..."` למצוא pixel דומיננטי.
+- **דוח קודם**: בקש מהמשתמש לשים את הקובץ ב-`clients/$1/03-brand/reference.pdf` ואז קרא עם `Read` (Vision native) — זהה את הצבע הדומיננטי בכותרות / accents.
+- **hex**: השתמש כפי שהוא.
+- **דיפולט**: `#4F46E5`.
+
+#### 2c. לוגו
+**ראשית בדוק** אם קיים קובץ ב-`clients/$1/03-brand/logo.{png,jpg,svg,webp}` — השתמש בו.
+
+**אם חסר**, שאל עם AskUserQuestion:
+> "יש לוגו לדוח?"
+> 1. **קובץ מקומי** — אזין נתיב, אני אעתיק ל-03-brand/logo.X
+> 2. **URL להורדה** — אזין URL, אני אוריד ב-`curl`
+> 3. **אתר הלקוח** — אנסה לאתר את הלוגו אוטומטית (Playwright + חיפוש `<img>` עם class/alt שמכיל "logo")
+> 4. **בלי לוגו** — שימוש ב-wordmark טקסטואלי (3-4 מילים שתבחר/אבחר)
+
+הלוגו יישמר ב-`clients/$1/03-brand/logo.<ext>` ובdata.json יופיע כ-`client.logo: "../../03-brand/logo.png"` (relative to monthly-reports/YYYY-MM/).
+
+אם הלוגו על רקע כהה ייראה רע (שחור על כריכה כהה), הוסף `"logo_invert": true` ב-data.json — הוא יסונן ל-white.
+
+#### 2d. חישוב פלטה
+מתוך צבע אקסנט יחיד, חשב את הפלטה (5 גוונים):
 - `accent` = הצבע המקורי
-- `accent_deep` = הצבע המקורי בערך 25% כהה יותר (HSL: lightness -15%)
-- `accent_mid` = הצבע המקורי בערך 20% בהיר יותר
-- `accent_soft` = הצבע המקורי בערך 70% בהיר יותר (כמעט פסטל)
-- `cover_dark1`, `cover_dark2` = שני גוונים כהים מאוד של הצבע לכריכה
+- `accent_deep` = HSL: lightness -15% (כהה יותר)
+- `accent_mid` = HSL: lightness +18% (בהיר יותר)
+- `accent_soft` = HSL: lightness +35% (כמעט פסטל)
+- `cover_dark1`, `cover_dark2` = שני גוונים כהים מאוד (lightness ~10-15%) לכריכה
+
+אפשר להשתמש ב-Python:
+```python
+import colorsys
+def adjust(hex_color, dl):
+    r,g,b = [int(hex_color[i:i+2],16)/255 for i in (1,3,5)]
+    h,l,s = colorsys.rgb_to_hls(r,g,b)
+    l = max(0, min(1, l+dl))
+    r,g,b = colorsys.hls_to_rgb(h,l,s)
+    return '#%02X%02X%02X' % (int(r*255), int(g*255), int(b*255))
+```
 
 ### שלב 3 — חילוץ דאטה מצילומי המסך
 לכל קובץ ב-`screenshots/`:
