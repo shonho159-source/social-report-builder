@@ -1,0 +1,28 @@
+# Secrets — NEVER commit
+.mcp.json
+*.env
+.env*
+*credentials*.json
+
+# Browser/MCP runtime state
+.playwright-mcp/
+
+# Other clients' data (private)
+clients/langford/
+langford_marketing.pdf
+langford-ads-check.png
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+*.swp

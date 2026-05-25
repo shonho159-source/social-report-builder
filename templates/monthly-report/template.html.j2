@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<title>{{ client.name }} · דוח נתונים · {{ period.label }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800;900&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --accent: {{ client.accent }};
+    --accent-deep: {{ client.accent_deep }};
+    --accent-soft: {{ client.accent_soft }};
+    --accent-mid: {{ client.accent_mid }};
+    --ink: #111827;
+    --ink-soft: #4B5563;
+    --rule: #E5E7EB;
+    --bg: #FBFAF7;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html, body{background:#fff; color:var(--ink); font-family:'Heebo', sans-serif; -webkit-font-smoothing:antialiased;}
+  @page { size: 1920px 1080px; margin: 0; }
+  .page{
+    width: 1920px;
+    height: 1080px;
+    background: var(--bg);
+    page-break-after: always;
+    position: relative;
+    overflow: hidden;
+    padding: 70px 110px 70px 110px;
+    display: flex;
+    flex-direction: column;
+  }
+  .page:last-child{ page-break-after: auto; }
+
+  .hdr{
+    direction: ltr;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    align-items: center;
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    font-size: 18px;
+    letter-spacing: 0.32em;
+    color: var(--ink);
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--accent);
+  }
+  .hdr .l{ text-align: left; }
+  .hdr .c{ text-align: center; font-family: 'Heebo', sans-serif; letter-spacing: 0.04em; font-weight: 400; font-size: 22px; color: var(--ink-soft);}
+  .hdr .r{ text-align: right; }
+
+  .ttl{
+    text-align: right;
+    font-family: 'Heebo', sans-serif;
+    font-weight: 800;
+    font-size: 76px;
+    color: var(--accent-deep);
+    line-height: 1;
+    letter-spacing: -0.01em;
+    margin-top: 36px;
+  }
+  .ttl .sub{
+    display: block;
+    margin-top: 14px;
+    font-size: 22px;
+    font-weight: 400;
+    color: var(--ink-soft);
+    letter-spacing: 0.02em;
+  }
+
+  .cover{
+    background:
+      radial-gradient(ellipse at 85% 80%, {{ client.accent_mid }}66 0%, transparent 55%),
+      radial-gradient(ellipse at 10% 10%, {{ client.accent_deep }}80 0%, transparent 50%),
+      linear-gradient(160deg, {{ client.cover_dark1 }} 0%, {{ client.cover_dark2 }} 60%, {{ client.cover_dark1 }} 100%);
+    color: #fff;
+    padding: 70px 110px;
+  }
+  .cover .hdr{ color: #fff; border-bottom: 1px solid rgba(255,255,255,0.4); }
+  .cover .hdr .c{ color: rgba(255,255,255,0.85); }
+  .cover-body{
+    flex: 1;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    margin-top: 50px;
+    direction: rtl;
+  }
+  .cover-mark{
+    grid-row: 1;
+    justify-self: end;
+    margin-top: 40px;
+    width: 280px;
+    height: 280px;
+    border: 1.5px solid rgba(255,255,255,0.45);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Inter';
+    letter-spacing: 0.4em;
+    font-size: 13px;
+    color: rgba(255,255,255,0.7);
+    text-align: center;
+  }
+  .cover-title{
+    grid-row: 2;
+    text-align: right;
+    margin-top: auto;
+    padding-bottom: 60px;
+  }
+  .cover-title .client{
+    font-family: 'Heebo';
+    font-weight: 300;
+    font-size: 28px;
+    letter-spacing: 0.06em;
+    color: rgba(255,255,255,0.75);
+    margin-bottom: 22px;
+  }
+  .cover-title h1{
+    font-family: 'Heebo';
+    font-weight: 800;
+    font-size: 168px;
+    line-height: 0.92;
+    letter-spacing: -0.025em;
+  }
+  .cover-title .period{
+    margin-top: 30px;
+    font-family: 'Heebo';
+    font-weight: 300;
+    font-size: 40px;
+    color: rgba(255,255,255,0.9);
+    letter-spacing: 0.02em;
+  }
+  .cover-arrow{
+    position: absolute;
+    bottom: 70px;
+    left: 110px;
+    width: 86px;
+    height: 86px;
+    border: 1.5px solid rgba(255,255,255,0.55);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255,255,255,0.85);
+    font-size: 30px;
+  }
+
+  .body{ flex: 1; display: grid; gap: 60px; margin-top: 30px; }
+
+  .kpi-grid{
+    grid-template-columns: 1fr 1.05fr;
+    align-items: center;
+  }
+  .kpi-cards{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    direction: rtl;
+  }
+  .kpi{
+    background: #fff;
+    border-radius: 26px;
+    padding: 38px 42px 34px;
+    box-shadow: 0 1px 0 var(--rule);
+    border: 1px solid var(--rule);
+    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .kpi h3{
+    font-weight: 700;
+    font-size: 26px;
+    color: var(--ink-soft);
+    letter-spacing: 0.01em;
+  }
+  .kpi .num{
+    font-weight: 800;
+    font-size: 68px;
+    color: var(--accent-deep);
+    line-height: 1;
+    margin-top: 10px;
+  }
+  .kpi .delta{
+    margin-top: 14px;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--ink-soft);
+  }
+  .kpi .delta.dn{ color: #DC2626; }
+  .kpi .delta.up{ color: #059669; }
+  .kpi .delta .arrow{ font-size: 18px; margin-left: 4px; }
+
+  .chart-card{
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 26px;
+    padding: 42px 46px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .chart-card h3{
+    font-weight: 700;
+    font-size: 24px;
+    color: var(--ink);
+    margin-bottom: 6px;
+  }
+  .chart-card .label{
+    font-size: 16px;
+    color: var(--ink-soft);
+    margin-bottom: 28px;
+  }
+  .chart-wrap{ flex: 1; position: relative; }
+
+  .demo-grid{
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 36px;
+  }
+  .demo-card{
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 26px;
+    padding: 32px 38px;
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+    gap: 24px;
+  }
+  .demo-card .meta{ text-align: right; direction: rtl; }
+  .demo-card h3{
+    font-weight: 800;
+    font-size: 30px;
+    color: var(--accent-deep);
+    margin-bottom: 14px;
+  }
+  .demo-legend{
+    list-style: none;
+    font-size: 18px;
+    line-height: 1.9;
+    color: var(--ink);
+  }
+  .demo-legend li{
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px dashed var(--rule);
+    padding: 6px 0;
+  }
+  .demo-legend .swatch{
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    margin-left: 10px;
+    vertical-align: middle;
+  }
+  .demo-legend .lbl{ display:flex; align-items:center; }
+  .demo-legend .pct{ font-weight: 700; }
+
+  .posts-row{
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 36px;
+    direction: rtl;
+  }
+  .post-card{
+    background: #fff;
+    border: 1px solid var(--rule);
+    border-radius: 24px;
+    padding: 32px 32px 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .post-thumb{
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: #EEF2FF;
+    border-radius: 16px;
+    overflow: hidden;
+    background-size: cover;
+    background-position: center;
+  }
+  .post-meta{ font-size: 16px; color: var(--ink-soft); }
+  .post-headline{
+    font-weight: 800;
+    font-size: 22px;
+    color: var(--ink);
+    line-height: 1.35;
+    min-height: 60px;
+  }
+  .post-stats{
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 8px;
+    border-top: 1px solid var(--rule);
+    padding-top: 16px;
+    margin-top: auto;
+    text-align: center;
+  }
+  .post-stats .s{ display:flex; flex-direction:column; gap:2px;}
+  .post-stats .s .v{ font-weight: 800; font-size: 22px; color: var(--accent-deep);}
+  .post-stats .s .k{ font-size: 13px; color: var(--ink-soft);}
+
+  .text-page{ direction: rtl; text-align: right; }
+  .bullets{
+    list-style: none;
+    margin-top: 30px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    font-size: 24px;
+    line-height: 1.55;
+    color: var(--ink);
+    max-width: 1450px;
+  }
+  .bullets li{ position: relative; padding-right: 32px; }
+  .bullets li::before{
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 14px;
+    width: 14px;
+    height: 14px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+  .bullets strong{ color: var(--accent-deep); font-weight: 800;}
+
+  .reco-cols{
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    margin-top: 30px;
+    direction: rtl;
+  }
+  .reco-cols .bullets{ margin-top: 0; font-size: 21px;}
+  .reco-cols .sub{
+    display: block;
+    margin-top: 8px;
+    font-size: 18px;
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+  .reco-cols .bullets li ul{
+    list-style: none;
+    margin-top: 12px;
+    padding-right: 0;
+    font-size: 18px;
+    color: var(--ink-soft);
+  }
+  .reco-cols .bullets li ul li{ padding-right: 18px; margin-bottom: 4px; }
+  .reco-cols .bullets li ul li::before{
+    width: 6px; height: 6px; background: var(--accent-mid); top: 12px;
+  }
+
+  .pagenum{
+    position: absolute; bottom: 40px; left: 110px;
+    font-family: 'Inter'; font-size: 13px; letter-spacing: 0.3em; color: var(--ink-soft);
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="page cover">
+  <div class="hdr">
+    <div class="l">DIGITAL AGENCY</div>
+    <div class="c">דוח נתונים</div>
+    <div class="r">CREATIVE PEOPLE</div>
+  </div>
+  <div class="cover-body">
+    <div class="cover-mark">{{ client.wordmark }}</div>
+    <div class="cover-title">
+      <div class="client">{{ client.name }} · {{ client.platform }}</div>
+      <h1>דוח נתונים חודשי</h1>
+      <div class="period">{{ period.label }}</div>
+    </div>
+  </div>
+  <div class="cover-arrow">↓</div>
+</section>
+
+<!-- ============ NUMBERS ============ -->
+<section class="page">
+  <div class="hdr">
+    <div class="l">DIGITAL AGENCY</div>
+    <div class="c">דוח נתונים</div>
+    <div class="r">CREATIVE PEOPLE</div>
+  </div>
+  <div class="ttl">דו״ח נתונים<span class="sub">תקופה: {{ period.range }} · {{ period.days }} ימים</span></div>
+  <div class="body kpi-grid">
+    <div class="chart-card">
+      <h3>{{ views_source.title }}</h3>
+      <div class="label">{{ views_source.subtitle }}</div>
+      <div class="chart-wrap"><canvas id="srcChart"></canvas></div>
+    </div>
+    <div class="kpi-cards">
+      {% for k in kpi %}
+      <div class="kpi">
+        <h3>{{ k.label }}</h3>
+        <div class="num">{{ k.value }}</div>
+        <div class="delta {{ k.dir }}"><span class="arrow">{{ '↓' if k.dir == 'dn' else '↑' }}</span> {{ k.delta }} {{ k.note }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="pagenum">02</div>
+</section>
+
+<!-- ============ DEMOGRAPHICS ============ -->
+<section class="page">
+  <div class="hdr">
+    <div class="l">DIGITAL AGENCY</div>
+    <div class="c">דוח נתונים</div>
+    <div class="r">CREATIVE PEOPLE</div>
+  </div>
+  <div class="ttl">סטטיסטיקה על הקהל<span class="sub">סה״כ {{ totals.followers }} עוקבים · נכון ל-{{ totals.followers_date }}</span></div>
+  <div class="body demo-grid">
+
+    <div class="demo-card">
+      <div class="meta">
+        <h3>גיל</h3>
+        <ul class="demo-legend">
+          {% for row in demographics.age_legend %}
+          <li><span class="lbl"><span class="swatch" style="background:{{ row.color }}"></span>{{ row.label }}</span><span class="pct">{{ row.pct }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div class="chart-wrap" style="height: 260px;"><canvas id="ageChart"></canvas></div>
+    </div>
+
+    <div class="demo-card">
+      <div class="meta">
+        <h3>מגדר</h3>
+        <ul class="demo-legend">
+          {% for row in demographics.gender %}
+          <li><span class="lbl"><span class="swatch" style="background:{{ row.color }}"></span>{{ row.label }}</span><span class="pct">{{ row.pct }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div class="chart-wrap" style="height: 260px;"><canvas id="genderChart"></canvas></div>
+    </div>
+
+    <div class="demo-card">
+      <div class="meta">
+        <h3>ערים מובילות</h3>
+        <ul class="demo-legend">
+          {% for row in demographics.cities %}
+          <li><span class="lbl"><span class="swatch" style="background:{{ row.color }}"></span>{{ row.label }}</span><span class="pct">{{ row.pct }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div class="chart-wrap" style="height: 260px;"><canvas id="cityChart"></canvas></div>
+    </div>
+
+    <div class="demo-card">
+      <div class="meta">
+        <h3>מדינות</h3>
+        <ul class="demo-legend">
+          {% for row in demographics.countries %}
+          <li><span class="lbl"><span class="swatch" style="background:{{ row.color }}"></span>{{ row.label }}</span><span class="pct">{{ row.pct }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div class="chart-wrap" style="height: 260px;"><canvas id="countryChart"></canvas></div>
+    </div>
+
+  </div>
+  <div class="pagenum">03</div>
+</section>
+
+<!-- ============ TOP POSTS ============ -->
+<section class="page">
+  <div class="hdr">
+    <div class="l">DIGITAL AGENCY</div>
+    <div class="c">דוח נתונים</div>
+    <div class="r">CREATIVE PEOPLE</div>
+  </div>
+  <div class="ttl">התוכן המוביל<span class="sub">{{ top_posts | length }} הפוסטים עם הביצועים החזקים ביותר</span></div>
+  <div class="body">
+    <div class="posts-row">
+      {% for p in top_posts %}
+      <div class="post-card">
+        <div class="post-thumb"{% if p.thumb %} style="background-image: url('{{ p.thumb }}')"{% endif %}></div>
+        <div class="post-meta">{{ p.date_label }}</div>
+        <div class="post-headline">{{ p.headline }}</div>
+        <div class="post-stats">
+          <div class="s"><div class="v">{{ p.views }}</div><div class="k">צפיות</div></div>
+          <div class="s"><div class="v">{{ p.likes }}</div><div class="k">לייקים</div></div>
+          <div class="s"><div class="v">{{ p.comments }}</div><div class="k">תגובות</div></div>
+          <div class="s"><div class="v">{{ p.shares }}</div><div class="k">שיתופים</div></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="pagenum">04</div>
+</section>
+
+<!-- ============ INSIGHTS ============ -->
+<section class="page">
+  <div class="hdr">
+    <div class="l">DIGITAL AGENCY</div>
+    <div class="c">דוח נתונים</div>
+    <div class="r">CREATIVE PEOPLE</div>
+  </div>
+  <div class="ttl">תובנות</div>
+  <div class="body text-page">
+    <ul class="bullets">
+      {% for ins in insights %}
+      <li>{{ ins | safe }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  <div class="pagenum">05</div>
+</section>
+
+<!-- ============ RECOMMENDATIONS ============ -->
+<section class="page">
+  <div class="hdr">
+    <div class="l">DIGITAL AGENCY</div>
+    <div class="c">דוח נתונים</div>
+    <div class="r">CREATIVE PEOPLE</div>
+  </div>
+  <div class="ttl">המלצות</div>
+  <div class="body text-page">
+    <div class="reco-cols">
+      <ul class="bullets">
+        {% for r in recommendations_col1 %}
+        <li>
+          <strong>{{ r.title }}</strong>
+          {% if r.sub %}<span class="sub">{{ r.sub | safe }}</span>{% endif %}
+          {% if r.bullets %}<ul>{% for it in r.bullets %}<li>{{ it }}</li>{% endfor %}</ul>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <ul class="bullets">
+        {% for r in recommendations_col2 %}
+        <li>
+          <strong>{{ r.title }}</strong>
+          {% if r.sub %}<span class="sub"{% if r.highlight %} style="color: #DC2626; font-weight: 700;"{% endif %}>{{ r.sub | safe }}</span>{% endif %}
+          {% if r.bullets %}<ul>{% for it in r.bullets %}<li>{{ it }}</li>{% endfor %}</ul>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="pagenum">06</div>
+</section>
+
+<script>
+  Chart.defaults.font.family = "'Heebo', sans-serif";
+  Chart.defaults.font.size = 14;
+  Chart.defaults.color = '#4B5563';
+
+  // Source-of-views doughnut
+  new Chart(document.getElementById('srcChart'), {
+    type: 'doughnut',
+    data: {
+      labels: [{{ views_source.legend | tojson }}].flat(),
+      datasets: [{
+        data: [{{ views_source.from_non_followers_pct }}, {{ views_source.from_followers_pct }}],
+        backgroundColor: ['{{ client.accent }}', '{{ client.accent_soft }}'],
+        borderWidth: 0, spacing: 4
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '62%',
+      plugins: { legend: { position: 'bottom', rtl: true, textDirection: 'rtl',
+        labels: { font: { size: 16, weight: '500' }, boxWidth: 14, padding: 18 } } }
+    }
+  });
+
+  // Age bar chart (gender stacked)
+  new Chart(document.getElementById('ageChart'), {
+    type: 'bar',
+    data: {
+      labels: {{ demographics.age_chart.labels | tojson }},
+      datasets: [
+        { label: 'גברים', data: {{ demographics.age_chart.men | tojson }}, backgroundColor: '{{ client.accent }}', borderRadius: 4 },
+        { label: 'נשים', data: {{ demographics.age_chart.women | tojson }}, backgroundColor: '{{ client.accent_soft }}', borderRadius: 4 }
+      ]
+    },
+    options: {
+      maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', rtl:true, textDirection:'rtl', labels:{ boxWidth: 12, font:{size:13} } } },
+      scales: { y: { beginAtZero: true, grid:{ color:'#F3F4F6' }, ticks:{ callback: v=>v+'%' } }, x: { grid:{ display:false } } }
+    }
+  });
+
+  // Gender donut
+  new Chart(document.getElementById('genderChart'), {
+    type: 'doughnut',
+    data: {
+      labels: {{ demographics.gender | map(attribute='label') | list | tojson }},
+      datasets: [{
+        data: {{ demographics.gender | map(attribute='value') | list | tojson }},
+        backgroundColor: {{ demographics.gender | map(attribute='color') | list | tojson }},
+        borderWidth: 0, spacing: 4
+      }]
+    },
+    options: { maintainAspectRatio: false, cutout: '58%', plugins: { legend: { display: false } } }
+  });
+
+  // Cities horizontal bar
+  new Chart(document.getElementById('cityChart'), {
+    type: 'bar',
+    data: {
+      labels: {{ demographics.cities | map(attribute='label') | list | tojson }},
+      datasets: [{
+        data: {{ demographics.cities | map(attribute='value') | list | tojson }},
+        backgroundColor: {{ demographics.cities | map(attribute='color') | list | tojson }},
+        borderRadius: 4
+      }]
+    },
+    options: {
+      indexAxis: 'y', maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true, grid:{ color:'#F3F4F6' }, ticks:{ callback: v=>v+'%' } }, y: { grid:{ display:false } } }
+    }
+  });
+
+  // Countries donut
+  new Chart(document.getElementById('countryChart'), {
+    type: 'doughnut',
+    data: {
+      labels: {{ demographics.countries | map(attribute='label') | list | tojson }},
+      datasets: [{
+        data: {{ demographics.countries | map(attribute='value') | list | tojson }},
+        backgroundColor: {{ demographics.countries | map(attribute='color') | list | tojson }},
+        borderWidth: 0, spacing: 4
+      }]
+    },
+    options: { maintainAspectRatio: false, cutout: '58%', plugins: { legend: { display: false } } }
+  });
+
+  window.__chartsReady = true;
+</script>
+
+</body>
+</html>
